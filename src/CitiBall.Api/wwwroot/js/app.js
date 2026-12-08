@@ -11,8 +11,17 @@ const renderers = {
   mine: renderMyGames
 };
 
-// Redraw the view that is currently showing
-function refreshAll() {
+// Reload the bookings from the server, then redraw the view that is currently showing.
+// If the server can't be reached, show a banner and draw with the data we already have.
+async function refreshAll() {
+  const banner = document.getElementById("server-banner");
+  try {
+    await reloadBookings();
+    banner.classList.add("hidden");
+  } catch (err) {
+    banner.textContent = err.status === 0 ? "Can't reach the CitiBall server. Is it running?" : err.message;
+    banner.classList.remove("hidden");
+  }
   renderers[currentView]();
 }
 
@@ -31,44 +40,11 @@ function showView(name) {
   refreshAll();
 }
 
-// Add some example bookings in the current week so the app looks good in a demo.
-function loadDemoData() {
-  const monday = mondayOf(todayStr());
-  // [day offset from Monday, court, start hour, hours, owner, open?, level, other players, payment method]
-  const demo = [
-    [0, 1, 9,  1, "Maya",  true,  "Beginner",     ["Leo"],               "gcash"],
-    [0, 2, 18, 2, "Sam",   false, "All levels",   [],                    "card"],
-    [1, 1, 17, 1, "Priya", true,  "Intermediate", ["Maya", "Jon"],       "maya"],
-    [2, 3, 19, 1, "Leo",   true,  "Advanced",     ["Sam", "Priya", "Jon"], "card"],
-    [3, 2, 8,  1, "Jon",   false, "All levels",   [],                    "desk"],
-    [3, 4, 18, 1, "Maya",  true,  "All levels",   [],                    "desk"],
-    [4, 1, 20, 1, "Sam",   true,  "Intermediate", ["Leo"],               "gcash"],
-    [5, 2, 10, 2, "Priya", true,  "Beginner",     ["Jon"],               "maya"],
-    [5, 3, 11, 1, "Leo",   false, "All levels",   [],                    "card"],
-    [6, 1, 15, 3, "Jon",   true,  "Advanced",     ["Maya", "Sam"],       "card"]
-  ];
-  const list = getBookings();
-  let added = 0;
-  demo.forEach(function (d) {
-    const date = addDays(monday, d[0]);
-    // skip if any hour of this booking is already used
-    for (let i = 0; i < d[3]; i++) {
-      if (findBookingIn(list, date, d[1], d[2] + i)) return;
-    }
-    const booking = {
-      id: newId(), date: date, court: d[1], slot: d[2], hours: d[3],
-      owner: d[4], isOpenGame: d[5], players: [d[4]].concat(d[7]),
-      method: d[8], total: priceFor(d[2], d[3]), paid: d[8] !== "desk",
-      receipt: "CB-" + Math.random().toString(36).slice(2, 8).toUpperCase()
-    };
-    if (d[5]) booking.level = d[6];
-    if (d[8] === "card") booking.cardLast4 = "4242";
-    list.push(booking);
-    added++;
-  });
-  saveBookings(list);
-  toast("Demo data loaded (" + added + " bookings).", "success");
-  refreshAll();
+// Ask the server to add some example bookings in the current week.
+async function loadDemoData() {
+  const result = await api("POST", "/api/demo/seed");
+  toast("Demo data loaded (" + result.added + " bookings).", "success");
+  await refreshAll();
 }
 
 function init() {
@@ -105,17 +81,23 @@ function init() {
   });
 
   // Footer buttons
-  document.getElementById("btn-demo").addEventListener("click", loadDemoData);
-  document.getElementById("btn-reset").addEventListener("click", function () {
-    if (confirm("Delete ALL CitiBall data (bookings and name)?")) {
-      clearAllData();
+  document.getElementById("btn-demo").addEventListener("click", function (e) {
+    runAction(loadDemoData, e.currentTarget);
+  });
+  document.getElementById("btn-reset").addEventListener("click", function (e) {
+    if (!confirm("Delete ALL CitiBall data (bookings and name)?")) return;
+    runAction(async function () {
+      await api("DELETE", "/api/demo");
+      clearPlayer();
       input.value = "";
       toast("All data reset.", "success");
-      refreshAll();
-    }
+      await refreshAll();
+    }, e.currentTarget);
   });
 
-  showView("home");
+  // Light loading state until the first load from the server finishes
+  document.getElementById("home-games").innerHTML = '<div class="empty">Loading games&hellip;</div>';
+  showView("home"); // reloads the bookings, then draws the page
 }
 
 init();

@@ -55,38 +55,32 @@ function renderOpenGames() {
     b.addEventListener("click", function () { openFilter = b.dataset.filter; renderOpenGames(); });
   });
   view.querySelectorAll("[data-join]").forEach(function (b) {
-    b.addEventListener("click", function () { joinGame(b.dataset.join); });
+    b.addEventListener("click", function () { joinGame(b.dataset.join, b); });
   });
   view.querySelectorAll("[data-leave]").forEach(function (b) {
-    b.addEventListener("click", function () { leaveGame(b.dataset.leave); });
+    b.addEventListener("click", function () { leaveGame(b.dataset.leave, b); });
   });
 }
 
-function joinGame(id) {
+function joinGame(id, btn) {
   const me = requirePlayer();
-  if (!me) return;
-  const list = getBookings();
-  const g = list.find(function (b) { return b.id === id; });
-  if (!g) return;
-  if (g.players.indexOf(me) !== -1) { toast("You already joined this game.", "error"); return; }
-  if (g.players.length >= MAX_PLAYERS) { toast("That game is full.", "error"); refreshAll(); return; }
-  g.players.push(me);
-  saveBookings(list);
-  toast("You joined the game!", "success");
-  refreshAll();
+  if (!me) return Promise.resolve();
+  return runAction(async function () {
+    await api("POST", "/api/bookings/" + encodeURIComponent(id) + "/join", { player: me });
+    toast("You joined the game!", "success");
+    await refreshAll();
+  }, btn);
 }
 
 // Leaving an open game is always free.
-function leaveGame(id) {
+function leaveGame(id, btn) {
   const me = requirePlayer();
-  if (!me) return;
-  const list = getBookings();
-  const g = list.find(function (b) { return b.id === id; });
-  if (!g) return;
-  g.players = g.players.filter(function (p) { return p !== me; });
-  saveBookings(list);
-  toast("You left the game.", "success");
-  refreshAll();
+  if (!me) return Promise.resolve();
+  return runAction(async function () {
+    await api("POST", "/api/bookings/" + encodeURIComponent(id) + "/leave", { player: me });
+    toast("You left the game.", "success");
+    await refreshAll();
+  }, btn);
 }
 
 // What happens to the money if the owner cancels now? (policy: free up to 24 hours before)
@@ -102,13 +96,13 @@ function refundText(b) {
 }
 
 // Cancel from My Games: owner deletes the booking (after a confirm popup), others just leave.
-function cancelGame(id) {
+function cancelGame(id, btn) {
   const me = requirePlayer();
   if (!me) return;
   const g = getBookings().find(function (b) { return b.id === id; });
   if (!g) return;
   if (g.owner !== me) {
-    leaveGame(id);
+    leaveGame(id, btn);
     return;
   }
   const others = g.players.length > 1 ? "<p>The other players will be removed from this game.</p>" : "";
@@ -117,9 +111,11 @@ function cancelGame(id) {
     "<p>Cancelling cannot be undone.</p>";
   showModal("Cancel this booking?", body, [
     { label: "Cancel booking", cls: "btn-primary", onClick: function () {
-      saveBookings(getBookings().filter(function (b) { return b.id !== id; }));
-      toast("Booking cancelled.", "success");
-      refreshAll();
+      runAction(async function () {
+        const result = await api("DELETE", "/api/bookings/" + encodeURIComponent(id) + "?player=" + encodeURIComponent(me));
+        toast((result && result.message) || "Booking cancelled.", "success");
+        await refreshAll();
+      });
     } },
     { label: "Keep booking", cls: "btn-ghost" }
   ], { noClose: true });
@@ -155,7 +151,7 @@ function renderMyGames() {
   view.innerHTML = html;
 
   view.querySelectorAll("[data-cancel]").forEach(function (btn) {
-    btn.addEventListener("click", function () { cancelGame(btn.dataset.cancel); });
+    btn.addEventListener("click", function () { cancelGame(btn.dataset.cancel, btn); });
   });
   view.querySelectorAll("[data-ticket]").forEach(function (btn) {
     btn.addEventListener("click", function () { showTicket(btn.dataset.ticket); });

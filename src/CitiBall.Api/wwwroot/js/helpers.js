@@ -180,10 +180,6 @@ function byTime(a, b) {
   return a.date.localeCompare(b.date) || a.slot - b.slot || a.court - b.court;
 }
 
-function newId() {
-  return "b" + Date.now() + Math.floor(Math.random() * 1000);
-}
-
 // ----- UI helpers -----
 
 // Make text safe to put inside innerHTML (player names are typed by users).

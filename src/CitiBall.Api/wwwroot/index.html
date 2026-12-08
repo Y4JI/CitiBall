@@ -47,6 +47,9 @@
   </header>
 
   <main>
+    <!-- Shown when the server can't be reached (see refreshAll in app.js) -->
+    <div class="container"><div id="server-banner" class="notice warn hidden" role="alert">Can't reach the CitiBall server. Is it running?</div></div>
+
     <!-- ================= HOME ================= -->
     <section id="view-home" class="view home">
 
@@ -255,7 +258,7 @@
   <!-- Scripts: helpers first, app.js last -->
   <!-- QR code library (pinned version) used for the booking ticket. If it fails to load the ticket shows the code as text. -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/helpers.js"></script>
   <script src="js/home.js"></script>
   <script src="js/ticket.js"></script>

@@ -148,41 +148,39 @@ function askBooking(date, court, hour) {
   update();
 }
 
-// Save a new booking. order = {date, court, hour, hours, isOpen, level, total}
-// pay = {method, paid, receipt, cardLast4}. Returns the saved booking, or null.
-function createBooking(order, pay) {
+// Send a new booking to the server. order = {date, court, hour, hours, isOpen, level, total}
+// pay = {method, cardLast4}. Returns the booking the server saved (with its own
+// receipt and total), or null if the slot was taken meanwhile. Other errors are thrown.
+async function createBooking(order, pay) {
   const player = requirePlayer();
   if (!player) return null;
-  // Double-check every hour is still free and not in the past
-  const list = getBookings();
-  for (let i = 0; i < order.hours; i++) {
-    if (findBookingIn(list, order.date, order.court, order.hour + i)) {
-      toast("Sorry, that slot was just taken.", "error"); refreshAll(); return null;
-    }
-  }
-  if (isPastSlot(order.date, order.hour)) { toast("You can't book a time in the past.", "error"); refreshAll(); return null; }
 
-  const booking = {
-    id: newId(),
+  // Only the last 4 digits of a card are sent, never the full number, expiry or CVC
+  const body = {
     date: order.date,
     court: order.court,
     slot: order.hour,
     hours: order.hours,
     owner: player,
     isOpenGame: order.isOpen,
-    players: [player], // the owner is always the first player
-    method: pay.method,
-    total: order.total,
-    paid: pay.paid,
-    receipt: pay.receipt
+    level: order.isOpen ? (order.level || "All levels") : "All levels",
+    method: pay.method
   };
-  if (order.isOpen) booking.level = order.level || "All levels";
-  // Only the last 4 digits are kept, never the full card
-  if (pay.cardLast4) booking.cardLast4 = pay.cardLast4;
-  list.push(booking);
-  saveBookings(list);
+  if (pay.method === "card" && pay.cardLast4) body.cardLast4 = pay.cardLast4;
+
+  let booking;
+  try {
+    booking = await api("POST", "/api/bookings", body);
+  } catch (err) {
+    if (err.status === 409) {
+      toast("That time was just taken", "error");
+      await refreshAll();
+      return null;
+    }
+    throw err;
+  }
   toast(order.isOpen ? "Open game created!" : "Court booked!", "success");
-  refreshAll();
+  await refreshAll();
   return booking;
 }
 
@@ -378,7 +376,8 @@ function validateCard() {
   return digits.slice(-4); // the only card detail we ever keep
 }
 
-function submitCheckout(order) {
+async function submitCheckout(order) {
+  if (busy) return; // a request is already running
   const method = checkoutMethod;
   let last4 = "";
   if (method === "card") {
@@ -386,35 +385,50 @@ function submitCheckout(order) {
     if (last4 === "") return;
   }
 
-  // Pay at the desk: nothing to process, just reserve
-  if (method === "desk") {
-    finishCheckout(order, method, "");
-    return;
-  }
-
-  // Fake processing for about 1.5 seconds
+  // Lock the popup while the (fake) payment and the real request run
+  busy = true;
   modalLocked = true;
   const pay = document.getElementById("co-pay");
-  pay.textContent = "Processing…";
+  const oldLabel = pay.textContent;
   pay.disabled = true;
   document.getElementById("co-cancel").disabled = true;
   document.querySelectorAll("#modal-body input, #modal-body .pay-tab").forEach(function (i) { i.disabled = true; });
-  setTimeout(function () { finishCheckout(order, method, last4); }, 1500);
+  try {
+    if (method !== "desk") {
+      // Fake processing for about 1.5 seconds (pay at the desk has nothing to process)
+      pay.textContent = "Processing…";
+      await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+    }
+    await finishCheckout(order, method, last4);
+  } catch (err) {
+    // Not saved: unlock the form so the user can try again
+    toast(err.message, "error");
+    modalLocked = false;
+    if (document.getElementById("co-pay")) {
+      pay.textContent = oldLabel;
+      pay.disabled = false;
+      document.getElementById("co-cancel").disabled = false;
+      document.querySelectorAll("#modal-body input, #modal-body .pay-tab").forEach(function (i) { i.disabled = false; });
+    }
+  } finally {
+    busy = false;
+  }
 }
 
-// Save the booking and show the success popup with a "View ticket" button.
-function finishCheckout(order, method, last4) {
-  const receipt = "CB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-  const paid = method !== "desk";
-  const booking = createBooking(order, { method: method, paid: paid, receipt: receipt, cardLast4: last4 });
+// Save the booking on the server and show the success popup with a "View ticket" button.
+async function finishCheckout(order, method, last4) {
+  const booking = await createBooking(order, { method: method, cardLast4: last4 });
   if (!booking) { closeModal(); return; } // slot was taken meanwhile; createBooking showed why
 
-  const when = prettyDate(order.date) + ", " + formatRange(order.hour, order.hours) + ", Court " + order.court + ".";
-  const what = order.isOpen ? "Your open game is booked: " : "Your court is booked: ";
+  const paid = booking.paid;
+  const receipt = booking.receipt;
+  const total = booking.total;
+  const when = prettyDate(booking.date) + ", " + formatRange(booking.slot, booking.hours) + ", Court " + booking.court + ".";
+  const what = booking.isOpenGame ? "Your open game is booked: " : "Your court is booked: ";
   const title = paid ? "Payment successful" : "Slot reserved";
-  const msg = paid ? "<p>Demo payment of &#8369;" + order.total + " received.</p>"
-                   : "<p>Pay &#8369;" + order.total + " at the front desk on arrival.</p>";
-  showModal(title, '<div class="co-done">' + msg + '<p class="receipt">' + receipt + "</p>" +
+  const msg = paid ? "<p>Demo payment of &#8369;" + total + " received.</p>"
+                   : "<p>Pay &#8369;" + total + " at the front desk on arrival.</p>";
+  showModal(title, '<div class="co-done">' + msg + '<p class="receipt">' + esc(receipt) + "</p>" +
     "<p>" + esc(paymentLine(booking)) + "</p><p>" + what + when + "</p></div>",
     [{ label: "View ticket", cls: "btn-primary", onClick: function () { showTicket(booking.id); } },
      { label: "Done", cls: "btn-ghost" }], { noClose: true });
