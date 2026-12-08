@@ -1,30 +1,88 @@
 # CitiBall
 
-A simple pickleball court scheduler built as a school project.
+CitiBall is a pickleball court booking website, built as a school project. Players pick a court and time, book privately or open a game for others to join, and "pay" with a simulated checkout.
 
 ## Features
 
-- **Homepage** - club-style landing page with a court-diagram hero, quick facts, how it works, sample rates (PHP), a preview of upcoming open games, and footer with demo/reset buttons. The top nav (with a menu button on phones) switches between pages.
-- **Book a Court** - pick a date and click a free slot on a courts x time grid (4 courts, 7:00-21:00). Choose a private booking or an open game, and book 1 to 3 hours in a row. Peak/off-peak pricing: ₱300/hour before 5 PM, ₱400/hour from 5 PM, with a live total and breakdown. Multi-hour bookings occupy every hour they cover.
-- **Open Games** - see upcoming open games with a skill level tag (Beginner, Intermediate, Advanced, All levels), filter by level, join (max 4 players) or leave.
-- **Checkout (demo)** - choose Card, GCash, Maya or Pay at the desk. Everything is simulated: no real payment is made and card numbers are never stored (only the last 4 digits).
-- **Booking ticket** - a pass with a real, scannable check-in QR code (made with the qrcode-generator library from cdnjs; shows the code as text if offline). Open it after checkout or with "View ticket" in My Games.
-- **Cancellation policy** - free cancellation up to 24 hours before start; within 24 hours paid bookings are non-refundable; pay-at-desk bookings can be cancelled anytime. Leaving an open game is always free.
-- **Calendar** - weekly view (Mon-Sun) with colour-coded private/open games and your games highlighted. Click an entry for details.
-- **My Games** - your upcoming bookings and joined games, with cancel/leave buttons. Past games are shown greyed out.
-- Toast messages, empty-state messages, "Load demo data" and "Reset data" buttons in the footer.
-- Data is saved in the browser with `localStorage` (keys start with `citiball_`).
+- **Book a Court** - courts x time grid (4 courts, 7:00-21:00). Book 1 to 3 hours in a row, as a private booking or an open game.
+- **Peak / off-peak pricing** - ₱300/hour before 5 PM, ₱400/hour from 5 PM, with a live total and breakdown (calculated by the server).
+- **Open Games** - see upcoming open games with a skill level (Beginner, Intermediate, Advanced, All levels), filter by level, join (max 4 players) or leave.
+- **Checkout (demo)** - Card, GCash, Maya or Pay at the desk. Nothing is really charged and only the last 4 card digits are ever sent.
+- **Booking ticket** - a pass with a check-in QR code.
+- **Cancellation policy** - free cancellation up to 24 hours before start; within 24 hours paid bookings are not refunded; pay-at-desk bookings can be cancelled anytime.
+- **Calendar** and **My Games** pages, plus demo data and reset buttons.
 
-## How to run
+## Tech stack
 
-Open `index.html` in a web browser (double-click it). No install or build step. Enter your name at the top before booking or joining.
+- Backend: ASP.NET Core Web API (.NET 10, C#)
+- Database: Google Cloud Firestore (falls back to in-memory storage if no key is set up)
+- Frontend: vanilla HTML, CSS and JavaScript served from `src/CitiBall.Api/wwwroot`
+- Tests: xUnit
 
-## Tech used
+## Project structure
 
-- HTML, CSS, vanilla JavaScript (no frameworks, no npm)
-- `localStorage` for saving data
+```
+CitiBall.slnx
+Dockerfile
+docs/api-contract.md          API contract (endpoints and JSON shapes)
+src/CitiBall.Api/
+  Program.cs                  app setup, error handling, picks the storage
+  Controllers/                HTTP endpoints (bookings, open games, players, demo)
+  Services/                   booking rules, pricing, club clock (Manila time), demo seed
+  Data/                       IBookingRepository + Firestore and in-memory versions
+  Models/                     Booking and request/response classes
+  wwwroot/                    the frontend
+tests/CitiBall.Tests/         unit tests
+```
 
-## Known limitations
+## Run locally
 
-- The QR code library is loaded from the internet (cdnjs), so the QR image needs a connection the first time.
-- Data lives only in one browser on one computer (no server, no real accounts - the "player" is just a typed name).
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```
+dotnet run --project src/CitiBall.Api
+```
+
+Then open http://localhost:5080. Without a Firebase key the app prints
+`Firebase key not found, using in-memory storage` and keeps data in memory, which is fine for trying it out.
+
+## Firebase setup
+
+1. Go to the [Firebase console](https://console.firebase.google.com) and create a project.
+2. Build > Firestore Database > Create database. Choose the location `asia-southeast1` (Singapore).
+3. Project settings > Service accounts > Generate new private key. Save the downloaded file as
+   `secrets/firebase-key.json` in the repo root. Create the `secrets` folder yourself: it is in `.gitignore`, so the key is never committed. Never share this file.
+4. Run the app again. It finds the key automatically and uses Firestore. The project id is read from the key file (or set `Firebase:ProjectId` in `appsettings.json`).
+
+To use a different key location, set `Firebase:KeyPath` (or the `GOOGLE_APPLICATION_CREDENTIALS` environment variable).
+
+## Run the tests
+
+```
+dotnet test
+```
+
+## Deploy to Render
+
+1. Push the repo to GitHub.
+2. On [Render](https://render.com) create a **Web Service** from the repo and choose **Docker** as the runtime (it uses the `Dockerfile`).
+3. Under Environment > Secret Files add a file named `firebase-key.json` (Render places it at `/etc/secrets/firebase-key.json`) and paste your key's contents.
+4. Add the environment variable `Firebase__KeyPath` = `/etc/secrets/firebase-key.json`.
+5. Deploy. The app reads the `PORT` variable Render provides.
+
+## API summary
+
+Full details are in [docs/api-contract.md](docs/api-contract.md). Errors are `{ "error": "message" }`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/bookings` | List bookings (`?date=` or `?from=&to=`) |
+| GET | `/api/open-games` | Upcoming open games (`?level=`) |
+| GET | `/api/players/{name}/games` | Games a player owns or joined |
+| POST | `/api/bookings/quote` | Price and breakdown |
+| POST | `/api/bookings` | Create a booking |
+| POST | `/api/bookings/{id}/join` | Join an open game |
+| POST | `/api/bookings/{id}/leave` | Leave a game |
+| DELETE | `/api/bookings/{id}?player=NAME` | Cancel (owner only) |
+| POST | `/api/demo/seed` | Add demo bookings |
+| DELETE | `/api/demo` | Delete all bookings |
