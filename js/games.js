@@ -124,9 +124,12 @@ function myGameCard(b, me, isPast) {
   const role = b.owner === me ? "Owner" : "Joined";
   const type = b.isOpenGame ? '<span class="badge open">Open game</span>' : '<span class="badge private">Private</span>';
   const label = b.owner === me ? "Cancel booking" : "Leave game";
+  // Bookings paid through the demo checkout show only the last 4 digits
+  const paid = b.cardLast4 ? '<span class="game-meta">Paid &middot; &bull;&bull;&bull;&bull; ' + esc(b.cardLast4) +
+    (b.receipt ? " &middot; " + esc(b.receipt) : "") + "</span>" : "";
   const button = isPast ? "" : '<button class="btn btn-ghost" data-cancel="' + b.id + '">' + label + "</button>";
   return '<div class="game-card' + (isPast ? " past" : "") + '"><div class="game-info">' +
     "<strong>" + prettyDate(b.date) + ", " + formatHour(b.slot) + "</strong> " + type +
-    '<span class="game-meta">Court ' + b.court + " &middot; " + role + " &middot; " + b.players.map(esc).join(", ") + "</span>" +
+    '<span class="game-meta">Court ' + b.court + " &middot; " + role + " &middot; " + b.players.map(esc).join(", ") + "</span>" + paid +
     playerDots(b.players.length) + "</div><div>" + button + "</div></div>";
 }

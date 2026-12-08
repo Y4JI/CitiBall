@@ -116,18 +116,28 @@ function requirePlayer() {
   return name;
 }
 
-// Show the popup. buttons = [{label, cls, onClick}]. A Close button is always added.
-function showModal(title, bodyHtml, buttons) {
+// True while a payment is "processing": the modal can't be closed by clicking outside.
+let modalLocked = false;
+
+// Show the popup. buttons = [{label, cls, id, keepOpen, onClick}].
+// A Close button is added unless opts.noClose is true. Buttons close the popup
+// after onClick unless keepOpen is true (used by the checkout steps).
+function showModal(title, bodyHtml, buttons, opts) {
+  opts = opts || {};
+  modalLocked = false;
   document.getElementById("modal-title").textContent = title;
   document.getElementById("modal-body").innerHTML = bodyHtml;
   const box = document.getElementById("modal-buttons");
   box.innerHTML = "";
-  (buttons || []).concat([{ label: "Close", cls: "btn-ghost", onClick: null }]).forEach(function (b) {
+  let list = buttons || [];
+  if (!opts.noClose) list = list.concat([{ label: "Close", cls: "btn-ghost", onClick: null }]);
+  list.forEach(function (b) {
     const btn = document.createElement("button");
     btn.className = "btn " + (b.cls || "");
     btn.textContent = b.label;
+    if (b.id) btn.id = b.id;
     btn.addEventListener("click", function () {
-      closeModal();
+      if (!b.keepOpen) closeModal();
       if (b.onClick) b.onClick();
     });
     box.appendChild(btn);
@@ -136,5 +146,7 @@ function showModal(title, bodyHtml, buttons) {
 }
 
 function closeModal() {
+  modalLocked = false;
   document.getElementById("modal").classList.add("hidden");
+  document.getElementById("modal-body").innerHTML = ""; // also wipes any typed card fields
 }

@@ -8,7 +8,6 @@ const renderers = {
   booking: renderBooking,
   open: renderOpenGames,
   calendar: renderCalendar,
-  roundrobin: renderRoundRobin,
   mine: renderMyGames
 };
 
@@ -92,13 +91,13 @@ function init() {
 
   // Close the popup when clicking the dark background
   document.getElementById("modal").addEventListener("click", function (e) {
-    if (e.target.id === "modal") closeModal();
+    if (e.target.id === "modal" && !modalLocked) closeModal();
   });
 
   // Footer buttons
   document.getElementById("btn-demo").addEventListener("click", loadDemoData);
   document.getElementById("btn-reset").addEventListener("click", function () {
-    if (confirm("Delete ALL CitiBall data (bookings, name, round robin)?")) {
+    if (confirm("Delete ALL CitiBall data (bookings and name)?")) {
       clearAllData();
       input.value = "";
       toast("All data reset.", "success");
