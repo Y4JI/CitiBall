@@ -31,11 +31,12 @@ function renderCalendar() {
     for (let i = 0; i < 7; i++) {
       const d = addDays(calendarMonday, i);
       html += '<td class="' + (d === today ? "today" : "") + '">';
-      all.filter(function (b) { return b.date === d && b.slot === h; })
+      // a booking shows in every hour it covers (start .. start + hours - 1)
+      all.filter(function (b) { return b.date === d && h >= b.slot && h < b.slot + bookingHours(b); })
         .sort(function (a, b) { return a.court - b.court; })
         .forEach(function (b) {
           const cls = (b.isOpenGame ? "open" : "private") + (b.players.indexOf(me) !== -1 && me ? " mine" : "");
-          html += '<button class="cal-entry ' + cls + '" data-id="' + b.id + '">C' + b.court + " " + esc(b.owner) + "</button>";
+          html += '<button class="cal-entry ' + cls + '" data-id="' + b.id + '">C' + b.court + " " + esc(b.owner) + (b.slot === h ? "" : " (cont.)") + "</button>";
         });
       html += "</td>";
     }
@@ -55,9 +56,10 @@ function renderCalendar() {
 function showBookingDetails(id) {
   const b = getBookings().find(function (x) { return x.id === id; });
   if (!b) return;
-  const body = "<p><strong>" + prettyDate(b.date) + ", " + formatHour(b.slot) + "</strong></p>" +
+  const body = "<p><strong>" + prettyDate(b.date) + ", " + bookingTimes(b) + "</strong></p>" +
     "<p>Court " + b.court + "</p>" +
     "<p>Type: " + (b.isOpenGame ? "Open game (" + b.players.length + "/" + MAX_PLAYERS + " players)" : "Private booking") + "</p>" +
+    (b.isOpenGame ? "<p>Level: " + levelTag(b) + "</p>" : "") +
     "<p>Owner: " + esc(b.owner) + "</p>" +
     "<p>Players: " + b.players.map(esc).join(", ") + "</p>";
   showModal("Booking details", body, []);

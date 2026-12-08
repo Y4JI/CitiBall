@@ -6,7 +6,7 @@ function renderHome() {
   const me = getPlayer();
 
   const games = getBookings().filter(function (b) {
-    return b.isOpenGame && !isFinished(b.date, b.slot);
+    return b.isOpenGame && !isBookingFinished(b);
   }).sort(byTime).slice(0, 3);
 
   if (games.length === 0) {
@@ -18,7 +18,7 @@ function renderHome() {
   games.forEach(function (g) {
     const canJoin = g.players.length < MAX_PLAYERS && g.players.indexOf(me) === -1;
     html += '<div class="game-card"><div class="game-info">' +
-      "<strong>" + prettyDate(g.date) + ", " + formatHour(g.slot) + "</strong>" +
+      "<strong>" + prettyDate(g.date) + ", " + bookingTimes(g) + "</strong> " + levelTag(g) +
       '<span class="game-meta">Court ' + g.court + " &middot; hosted by " + esc(g.owner) + "</span>" +
       playerDots(g.players.length) + "</div>" +
       '<button class="btn ' + (canJoin ? "btn-secondary" : "btn-ghost") + '" data-view="open">' +
