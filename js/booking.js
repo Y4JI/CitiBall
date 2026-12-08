@@ -20,7 +20,7 @@ function renderBooking() {
   if (bookingDate < minDate) bookingDate = minDate;
 
   let html = '<h2 class="view-title">Book a court</h2>';
-  html += '<p class="view-help">Pick a date, then choose a free slot. Blue is a private booking, green is an open game.</p>';
+  html += '<p class="view-help">Pick a date, then choose a free slot. Courts cost ₱400 per hour, paid by card at checkout. Blue is a private booking, green is an open game.</p>';
   if (closedToday && bookingDate === minDate) {
     html += '<div class="notice">Today\'s courts are closed for the night, showing tomorrow.</div>';
   }
@@ -88,10 +88,11 @@ function askBooking(date, court, hour) {
   const player = requirePlayer();
   if (!player) return;
   const text = "<p>" + prettyDate(date) + ", " + formatHour(hour) + ", Court " + court + "</p>" +
+    "<p><strong>Price: ₱" + PRICE + " per hour</strong>, paid by card on the next step (demo only).</p>" +
     "<p>Private booking, or an open game that other players can join?</p>";
   showModal("Book this slot", text, [
-    { label: "Private booking", cls: "btn-secondary", onClick: function () { openCheckout(date, court, hour, false); } },
-    { label: "Open game", cls: "btn-primary", onClick: function () { openCheckout(date, court, hour, true); } }
+    { label: "Private · pay ₱" + PRICE, cls: "btn-secondary", onClick: function () { openCheckout(date, court, hour, false); } },
+    { label: "Open game · pay ₱" + PRICE, cls: "btn-primary", onClick: function () { openCheckout(date, court, hour, true); } }
   ]);
 }
 
