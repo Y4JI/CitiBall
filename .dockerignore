@@ -1,0 +1,6 @@
+**/bin
+**/obj
+secrets
+.git
+.vs
+TestResults
