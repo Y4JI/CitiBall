@@ -285,6 +285,65 @@ table.cal td.time-label { width: 52px; }
 .co-done { text-align: center; padding: 8px 0; }
 .co-done .receipt { font: 800 2rem var(--font-display); color: var(--blue); letter-spacing: 0.04em; }
 
+/* ---------- Rates, peak tags, levels ---------- */
+.price-two { font-size: 2.1rem; }
+.policy { margin-top: 20px; padding: 14px 18px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 8px; background: var(--white); }
+.policy h3 { font-size: 1.3rem; margin-bottom: 4px; }
+.policy p { color: var(--muted); font-size: 0.95rem; }
+.rate-legend { display: inline-block; margin: 0 0 14px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.9rem; font-weight: 500; background: var(--mist); }
+.peak-tag { display: inline-block; padding: 0 6px; border: 1px solid var(--ink); border-radius: 999px; background: var(--yellow); color: var(--ink); font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: middle; }
+.level-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--blue); border-radius: 4px; color: var(--blue); background: var(--blue-tint); font-size: 0.75rem; font-weight: 600; vertical-align: middle; }
+.game-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font: 600 0.95rem var(--font-body); cursor: pointer; }
+.chip:hover { border-color: var(--ink); }
+.chip.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.cancel-note { padding: 10px 14px; border: 1px solid var(--ink); border-left: 4px solid var(--yellow); border-radius: 8px; background: var(--yellow-tint); font-weight: 600; }
+
+/* ---------- Booking popup: segmented choices and total ---------- */
+.co-label { margin: 14px 0 6px !important; font-weight: 600; font-size: 0.9rem; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg-opt { position: relative; }
+.seg-opt input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg-opt span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); font-weight: 600; font-size: 0.95rem; }
+.seg-opt input:checked + span { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.seg-opt input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+.seg-opt input:disabled { cursor: not-allowed; }
+.seg-opt input:disabled + span { opacity: 0.4; background: var(--mist); color: var(--muted); }
+.bk-total { display: flex; flex-direction: column; gap: 2px; margin-top: 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--mist); }
+.bk-total strong { font: 800 1.6rem var(--font-display); color: var(--blue); }
+
+/* ---------- Checkout: payment tabs, wallets ---------- */
+.co-policy { margin: 0 0 12px; font-size: 0.85rem; color: var(--muted); }
+.pay-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+.pay-tab { min-height: 44px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink); font: 600 0.85rem var(--font-body); cursor: pointer; }
+.pay-tab:hover { border-color: var(--ink); }
+.pay-tab.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.pay-tab:disabled { cursor: not-allowed; opacity: 0.6; }
+.wallet { text-align: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; padding-bottom: 12px; }
+.wallet-head { background: var(--brand); color: var(--white); padding: 8px; font: 800 1.5rem var(--font-display); }
+.wallet-qr { width: 180px; max-width: 100%; margin: 14px auto 6px; border: 1px solid var(--line); }
+.wallet-qr svg { display: block; width: 100%; height: auto; }
+.wallet-amount { font: 800 1.6rem var(--font-display); color: var(--brand); }
+.wallet p { margin: 4px 12px; }
+
+/* ---------- Ticket ---------- */
+.ticket { border: 1px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--white); }
+.tk-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--blue); color: var(--white); }
+.tk-brand { font: 800 1.8rem var(--font-display); line-height: 1; }
+.tk-pass { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--yellow); }
+.tk-body { padding: 10px 16px; }
+.tk-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 0.92rem; }
+.tk-row span { color: var(--muted); flex: none; }
+.tk-row strong { text-align: right; overflow-wrap: anywhere; }
+.tk-cut { border-top: 2px dashed var(--line); margin: 0 12px; }
+.tk-qr { padding: 14px 16px 16px; text-align: center; }
+.tk-qr-img { width: 170px; max-width: 100%; margin: 0 auto 8px; }
+.tk-qr-img svg { display: block; width: 100%; height: auto; }
+.tk-code { display: block; margin-bottom: 6px; font: 0.75rem monospace; overflow-wrap: anywhere; color: var(--muted); }
+.tk-fallback { font-size: 0.85rem; }
+.tk-qr p { margin: 4px 0; font-weight: 600; font-size: 0.9rem; }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -323,6 +382,8 @@ table.cal td.time-label { width: 52px; }
   .section-title, .view-title { font-size: 2.2rem; }
   .rates { grid-template-columns: 1fr; }
   .cta h2 { font-size: 2.4rem; }
+  .modal-box { padding: 18px; }
+  .pay-tab { font-size: 0.78rem; }
   .hero-buttons .btn { flex: 1 1 100%; }
   .game-card > div:last-child, .game-card .btn { width: 100%; }
 }

@@ -1,7 +1,5 @@
 // booking.js - "Book a Court" view: a grid of time slots x courts,
-// plus a simulated (demo) card checkout.
-
-const PRICE = 400; // pesos for one court rental (open games cost the same, paid by the host)
+// plus a simulated (demo) checkout with card, GCash, Maya or pay at the desk.
 
 let bookingDate = todayStr(); // date currently shown in the grid
 
@@ -20,7 +18,8 @@ function renderBooking() {
   if (bookingDate < minDate) bookingDate = minDate;
 
   let html = '<h2 class="view-title">Book a court</h2>';
-  html += '<p class="view-help">Pick a date, then choose a free slot. Courts cost ₱400 per hour, paid by card at checkout. Blue is a private booking, green is an open game.</p>';
+  html += '<p class="view-help">Pick a date, then choose a free slot. You can book 1 to 3 hours in a row. Blue is a private booking, green is an open game.</p>';
+  html += '<p class="rate-legend">Off-peak ₱' + RATE_OFFPEAK + '/hr before 5 PM &middot; Peak ₱' + RATE_PEAK + '/hr from 5 PM</p>';
   if (closedToday && bookingDate === minDate) {
     html += '<div class="notice">Today\'s courts are closed for the night, showing tomorrow.</div>';
   }
@@ -36,15 +35,21 @@ function renderBooking() {
   html += "</tr>";
 
   for (let h = FIRST_HOUR; h <= LAST_HOUR; h++) {
-    html += '<tr><td class="time-label">' + formatHour(h) + "</td>";
+    // Peak rows get a small "Peak" tag in the time column
+    const peakTag = h >= PEAK_START ? ' <span class="peak-tag">Peak</span>' : "";
+    html += '<tr><td class="time-label">' + formatHour(h) + peakTag + "</td>";
     for (let c = 1; c <= NUM_COURTS; c++) {
       const b = findBooking(bookingDate, c, h);
       if (b) {
-        // Taken slot: greyed out with the owner's name
+        // Taken slot: greyed out with the owner's name. Later hours of a
+        // multi-hour booking show "(cont.)".
         const extra = b.isOpenGame ? " open" : " private";
-        const note = b.isOpenGame ? "<small>Open " + b.players.length + "/" + MAX_PLAYERS + "</small>" : "<small>Private</small>";
+        const first = b.slot === h;
+        let note;
+        if (b.isOpenGame) note = "<small>Open " + b.players.length + "/" + MAX_PLAYERS + " &middot; " + esc(bookingLevel(b)) + "</small>";
+        else note = "<small>Private</small>";
         html += '<td><div class="slot taken' + extra + (isPastSlot(bookingDate, h) ? " past" : "") + '">' +
-          "<span>" + esc(b.owner) + "</span>" + note + "</div></td>";
+          "<span>" + esc(b.owner) + (first ? "" : " (cont.)") + "</span>" + (first ? note : "") + "</div></td>";
       } else if (isPastSlot(bookingDate, h)) {
         html += '<td><div class="slot past">Past</div></td>';
       } else {
@@ -83,51 +88,109 @@ function renderBooking() {
   });
 }
 
-// Ask the player: private booking or open game?
+// A row of radio buttons drawn as segmented buttons.
+// options = [{value, label, disabled}]
+function segmented(name, options, selected) {
+  let html = '<div class="seg" role="radiogroup">';
+  options.forEach(function (o) {
+    html += '<label class="seg-opt"><input type="radio" name="' + name + '" value="' + o.value + '"' +
+      (String(o.value) === String(selected) ? " checked" : "") + (o.disabled ? " disabled" : "") + ">" +
+      "<span>" + o.label + "</span></label>";
+  });
+  return html + "</div>";
+}
+
+// Value of the checked radio button with this name (inside the popup)
+function checkedValue(name) {
+  const el = document.querySelector('#modal-body input[name="' + name + '"]:checked');
+  return el ? el.value : "";
+}
+
+// Step 1: choose type, level (open games only) and duration, then go to checkout.
 function askBooking(date, court, hour) {
   const player = requirePlayer();
   if (!player) return;
-  const text = "<p>" + prettyDate(date) + ", " + formatHour(hour) + ", Court " + court + "</p>" +
-    "<p><strong>Price: ₱" + PRICE + " per hour</strong>, paid by card on the next step (demo only).</p>" +
-    "<p>Private booking, or an open game that other players can join?</p>";
-  showModal("Book this slot", text, [
-    { label: "Private · pay ₱" + PRICE, cls: "btn-secondary", onClick: function () { openCheckout(date, court, hour, false); } },
-    { label: "Open game · pay ₱" + PRICE, cls: "btn-primary", onClick: function () { openCheckout(date, court, hour, true); } }
+  const maxH = maxBookableHours(date, court, hour);
+
+  const hourOptions = [];
+  for (let n = 1; n <= MAX_HOURS; n++) {
+    hourOptions.push({ value: n, label: n + (n === 1 ? " hour" : " hours"), disabled: n > maxH });
+  }
+  const levelOptions = LEVELS.map(function (l) { return { value: l, label: l }; });
+
+  let body = "<p>" + prettyDate(date) + ", starting " + hour + ":00, Court " + court + "</p>";
+  body += '<p class="co-label">Booking type</p>' +
+    segmented("bk-type", [{ value: "private", label: "Private" }, { value: "open", label: "Open game" }], "private");
+  body += '<div id="bk-level-box" class="hidden"><p class="co-label">Skill level</p>' +
+    segmented("bk-level", levelOptions, "All levels") + "</div>";
+  body += '<p class="co-label">Duration</p>' + segmented("bk-hours", hourOptions, 1);
+  body += '<div class="bk-total" id="bk-total"></div>';
+
+  // Recalculate the total and show/hide the level choice
+  function update() {
+    if (!document.getElementById("bk-total")) return; // popup was replaced
+    const isOpen = checkedValue("bk-type") === "open";
+    document.getElementById("bk-level-box").classList.toggle("hidden", !isOpen);
+    const hours = Number(checkedValue("bk-hours")) || 1;
+    document.getElementById("bk-total").innerHTML = "<span>" + priceBreakdown(hour, hours) + "</span>" +
+      "<strong>Total ₱" + priceFor(hour, hours) + "</strong>";
+  }
+
+  showModal("Book this slot", body, [
+    { label: "Continue to checkout", cls: "btn-primary", keepOpen: true, onClick: function () {
+      const hours = Number(checkedValue("bk-hours")) || 1;
+      const isOpen = checkedValue("bk-type") === "open";
+      const level = isOpen ? (checkedValue("bk-level") || "All levels") : "";
+      openCheckout({ date: date, court: court, hour: hour, hours: hours, isOpen: isOpen, level: level, total: priceFor(hour, hours) });
+    } }
   ]);
+  document.getElementById("modal-body").onchange = update; // assignment, so old handlers are replaced
+  update();
 }
 
-// pay = { receipt, cardLast4 } (optional). Returns true if the booking was saved.
-function createBooking(date, court, hour, isOpen, pay) {
+// Save a new booking. order = {date, court, hour, hours, isOpen, level, total}
+// pay = {method, paid, receipt, cardLast4}. Returns the saved booking, or null.
+function createBooking(order, pay) {
   const player = requirePlayer();
-  if (!player) return false;
-  // Double-check the slot is still free and not in the past
-  if (findBooking(date, court, hour)) { toast("Sorry, that slot was just taken.", "error"); refreshAll(); return false; }
-  if (isPastSlot(date, hour)) { toast("You can't book a time in the past.", "error"); refreshAll(); return false; }
-
+  if (!player) return null;
+  // Double-check every hour is still free and not in the past
   const list = getBookings();
-  list.push({
-    id: newId(),
-    date: date,
-    court: court,
-    slot: hour,
-    owner: player,
-    isOpenGame: isOpen,
-    players: [player] // the owner is always the first player
-  });
-  // Only the receipt number and last 4 digits are kept, never the full card
-  if (pay) {
-    list[list.length - 1].receipt = pay.receipt;
-    list[list.length - 1].cardLast4 = pay.cardLast4;
+  for (let i = 0; i < order.hours; i++) {
+    if (findBookingIn(list, order.date, order.court, order.hour + i)) {
+      toast("Sorry, that slot was just taken.", "error"); refreshAll(); return null;
+    }
   }
+  if (isPastSlot(order.date, order.hour)) { toast("You can't book a time in the past.", "error"); refreshAll(); return null; }
+
+  const booking = {
+    id: newId(),
+    date: order.date,
+    court: order.court,
+    slot: order.hour,
+    hours: order.hours,
+    owner: player,
+    isOpenGame: order.isOpen,
+    players: [player], // the owner is always the first player
+    method: pay.method,
+    total: order.total,
+    paid: pay.paid,
+    receipt: pay.receipt
+  };
+  if (order.isOpen) booking.level = order.level || "All levels";
+  // Only the last 4 digits are kept, never the full card
+  if (pay.cardLast4) booking.cardLast4 = pay.cardLast4;
+  list.push(booking);
   saveBookings(list);
-  toast(isOpen ? "Open game created!" : "Court booked!", "success");
+  toast(order.isOpen ? "Open game created!" : "Court booked!", "success");
   refreshAll();
-  return true;
+  return booking;
 }
 
 // ----- Demo checkout -----
 // Nothing here is a real payment. Card details live only in the input fields
 // while the modal is open: they are never saved, logged or sent anywhere.
+
+let checkoutMethod = "card"; // tab currently chosen in the checkout
 
 // Group digits in fours: "4242424242424242" -> "4242 4242 4242 4242"
 function groupDigits(d) {
@@ -144,33 +207,110 @@ function checkoutField(id, label, extra) {
     ' autocomplete="off"><span class="co-error" id="' + id + '-err"></span></div>';
 }
 
-function openCheckout(date, court, hour, isOpen) {
+// A fake QR-like picture: a seeded grid of squares plus the three corner finder squares.
+// It is only decoration and cannot be scanned.
+function fakeQrSvg(seed, color) {
+  const n = 25;
+  let s = seed || 1;
+  function rand() { // tiny seeded random number generator
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  }
+  let cells = "";
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const inCorner = (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+      if (!inCorner && rand() < 0.5) cells += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+    }
+  }
+  // finder square: 7x7 ring, white gap, 3x3 centre
+  function finder(x, y) {
+    return '<rect x="' + x + '" y="' + y + '" width="7" height="7" fill="' + color + '"/>' +
+      '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="5" height="5" fill="#fff"/>' +
+      '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="3" height="3" fill="' + color + '"/>';
+  }
+  return '<svg viewBox="-1 -1 ' + (n + 2) + " " + (n + 2) + '" shape-rendering="crispEdges" role="img" aria-label="Demo QR code">' +
+    '<rect x="-1" y="-1" width="' + (n + 2) + '" height="' + (n + 2) + '" fill="#fff"/>' +
+    '<g fill="' + color + '">' + cells + "</g>" + finder(0, 0) + finder(n - 7, 0) + finder(0, n - 7) + "</svg>";
+}
+
+// Panel for a wallet (GCash or Maya): coloured header, fake QR, instructions
+function walletPanel(method, order) {
+  const name = METHOD_NAMES[method];
+  const color = method === "gcash" ? "#007DFE" : "#00B464";
+  return '<div class="wallet" style="--brand:' + color + '"><div class="wallet-head">' + name + "</div>" +
+    '<div class="wallet-qr">' + fakeQrSvg(order.total * 31 + order.court * 7 + order.hour + (method === "gcash" ? 1 : 2), color) + "</div>" +
+    '<p class="wallet-amount">&#8369;' + order.total + "</p>" +
+    "<p>Scan with your " + name + " app, then tap I've paid.</p></div>";
+}
+
+function openCheckout(order) {
   if (!requirePlayer()) return;
-  const type = isOpen ? "Open game (you host)" : "Private booking";
+  checkoutMethod = "card";
+  const type = order.isOpen ? "Open game (you host), " + order.level : "Private booking";
   let body = '<dl class="co-summary">' +
-    "<div><dt>Date</dt><dd>" + prettyDate(date) + "</dd></div>" +
-    "<div><dt>Time</dt><dd>" + formatHour(hour) + "</dd></div>" +
-    "<div><dt>Court</dt><dd>Court " + court + "</dd></div>" +
-    "<div><dt>Type</dt><dd>" + type + "</dd></div>" +
-    "<div><dt>Price</dt><dd>&#8369;" + PRICE + "</dd></div></dl>";
+    "<div><dt>Date</dt><dd>" + prettyDate(order.date) + "</dd></div>" +
+    "<div><dt>Time</dt><dd>" + formatRange(order.hour, order.hours) + "</dd></div>" +
+    "<div><dt>Court</dt><dd>Court " + order.court + "</dd></div>" +
+    "<div><dt>Type</dt><dd>" + esc(type) + "</dd></div>" +
+    "<div><dt>Price</dt><dd>" + priceBreakdown(order.hour, order.hours).replace(/ = .*/, "") + "</dd></div>" +
+    "<div><dt>Total</dt><dd>&#8369;" + order.total + "</dd></div></dl>";
+  body += '<p class="co-policy">Free cancellation up to 24 hours before start. After that, paid bookings are non-refundable. Pay-at-desk bookings can be cancelled anytime.</p>';
   body += '<p class="co-demo">Demo checkout. No real payment is made. Use test card 4242 4242 4242 4242.</p>';
-  // The drawn card, updated live as the user types
-  body += '<div class="cc" aria-hidden="true"><div class="cc-chip"></div>' +
+
+  // Payment method tabs
+  body += '<div class="pay-tabs" role="group" aria-label="Payment method">';
+  ["card", "gcash", "maya", "desk"].forEach(function (m) {
+    body += '<button type="button" class="pay-tab' + (m === "card" ? " active" : "") + '" data-method="' + m + '" aria-pressed="' +
+      (m === "card") + '">' + METHOD_NAMES[m] + "</button>";
+  });
+  body += "</div>";
+
+  // Card panel: the drawn card, updated live as the user types, and the form
+  body += '<div class="pay-panel" id="panel-card">' +
+    '<div class="cc" aria-hidden="true"><div class="cc-chip"></div>' +
     '<div class="cc-number" id="cc-number">&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;</div>' +
     '<div class="cc-row"><div class="cc-name" id="cc-name">Your name</div>' +
     '<div class="cc-small"><span>Expires</span><b id="cc-exp">MM/YY</b></div>' +
-    '<div class="cc-small"><span>CVC</span><b id="cc-cvc">&bull;&bull;&bull;</b></div></div></div>';
-  body += checkoutField("co-number", "Card number", 'inputmode="numeric" placeholder="4242 4242 4242 4242" maxlength="19"');
-  body += checkoutField("co-name", "Name on card", 'type="text" maxlength="26" placeholder="Name on card"');
-  body += '<div class="co-two">' +
+    '<div class="cc-small"><span>CVC</span><b id="cc-cvc">&bull;&bull;&bull;</b></div></div></div>' +
+    checkoutField("co-number", "Card number", 'inputmode="numeric" placeholder="4242 4242 4242 4242" maxlength="19"') +
+    checkoutField("co-name", "Name on card", 'type="text" maxlength="26" placeholder="Name on card"') +
+    '<div class="co-two">' +
     checkoutField("co-exp", "Expiry (MM/YY)", 'inputmode="numeric" placeholder="MM/YY" maxlength="5"') +
-    checkoutField("co-cvc", "CVC", 'type="password" inputmode="numeric" placeholder="123" maxlength="3"') + "</div>";
+    checkoutField("co-cvc", "CVC", 'type="password" inputmode="numeric" placeholder="123" maxlength="3"') + "</div></div>";
+
+  body += '<div class="pay-panel hidden" id="panel-gcash">' + walletPanel("gcash", order) + "</div>";
+  body += '<div class="pay-panel hidden" id="panel-maya">' + walletPanel("maya", order) + "</div>";
+  body += '<div class="pay-panel hidden" id="panel-desk"><p>Your slot is held until 30 minutes before start time. ' +
+    "Pay &#8369;" + order.total + " at the front desk on arrival.</p></div>";
 
   showModal("Checkout", body, [
     { label: "Cancel", cls: "btn-ghost", id: "co-cancel" },
-    { label: "Pay ₱" + PRICE, cls: "btn-primary", id: "co-pay", keepOpen: true,
-      onClick: function () { submitCheckout(date, court, hour, isOpen); } }
+    { label: "Pay ₱" + order.total, cls: "btn-primary", id: "co-pay", keepOpen: true,
+      onClick: function () { submitCheckout(order); } }
   ], { noClose: true });
+
+  // Text on the main button for each method
+  const payLabels = {
+    card: "Pay ₱" + order.total,
+    gcash: "I've paid ₱" + order.total,
+    maya: "I've paid ₱" + order.total,
+    desk: "Reserve, pay at desk"
+  };
+  document.querySelectorAll(".pay-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      checkoutMethod = tab.dataset.method;
+      document.querySelectorAll(".pay-tab").forEach(function (t) {
+        const on = t === tab;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      ["card", "gcash", "maya", "desk"].forEach(function (m) {
+        document.getElementById("panel-" + m).classList.toggle("hidden", m !== checkoutMethod);
+      });
+      document.getElementById("co-pay").textContent = payLabels[checkoutMethod];
+    });
+  });
 
   const num = document.getElementById("co-number");
   const name = document.getElementById("co-name");
@@ -206,7 +346,8 @@ function fieldError(id, msg) {
   return msg !== "";
 }
 
-function submitCheckout(date, court, hour, isOpen) {
+// Check the card form. Returns the last 4 digits, or "" if something is wrong.
+function validateCard() {
   const digits = document.getElementById("co-number").value.replace(/\D/g, "");
   const name = document.getElementById("co-name").value.trim();
   const expText = document.getElementById("co-exp").value;
@@ -232,27 +373,49 @@ function submitCheckout(date, court, hour, isOpen) {
   if (errors.indexOf(true) !== -1) {
     const ids = ["co-number", "co-name", "co-exp", "co-cvc"];
     document.getElementById(ids[errors.indexOf(true)]).focus();
+    return "";
+  }
+  return digits.slice(-4); // the only card detail we ever keep
+}
+
+function submitCheckout(order) {
+  const method = checkoutMethod;
+  let last4 = "";
+  if (method === "card") {
+    last4 = validateCard();
+    if (last4 === "") return;
+  }
+
+  // Pay at the desk: nothing to process, just reserve
+  if (method === "desk") {
+    finishCheckout(order, method, "");
     return;
   }
 
   // Fake processing for about 1.5 seconds
-  const last4 = digits.slice(-4); // the only card detail we ever keep
   modalLocked = true;
   const pay = document.getElementById("co-pay");
   pay.textContent = "Processing…";
   pay.disabled = true;
   document.getElementById("co-cancel").disabled = true;
-  document.querySelectorAll("#modal-body input").forEach(function (i) { i.disabled = true; });
+  document.querySelectorAll("#modal-body input, #modal-body .pay-tab").forEach(function (i) { i.disabled = true; });
+  setTimeout(function () { finishCheckout(order, method, last4); }, 1500);
+}
 
-  setTimeout(function () {
-    const receipt = "CB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const ok = createBooking(date, court, hour, isOpen, { receipt: receipt, cardLast4: last4 });
-    if (!ok) { closeModal(); return; } // slot was taken meanwhile; createBooking showed why
-    showModal("Payment successful", '<div class="co-done"><p>Demo payment of &#8369;' + PRICE + ' received.</p>' +
-      '<p class="receipt">' + receipt + "</p>" +
-      "<p>Paid &middot; &bull;&bull;&bull;&bull; " + last4 + "</p>" +
-      "<p>" + (isOpen ? "Your open game is booked: " : "Your court is booked: ") +
-      prettyDate(date) + ", " + formatHour(hour) + ", Court " + court + ".</p></div>",
-      [{ label: "Done", cls: "btn-primary" }], { noClose: true });
-  }, 1500);
+// Save the booking and show the success popup with a "View ticket" button.
+function finishCheckout(order, method, last4) {
+  const receipt = "CB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const paid = method !== "desk";
+  const booking = createBooking(order, { method: method, paid: paid, receipt: receipt, cardLast4: last4 });
+  if (!booking) { closeModal(); return; } // slot was taken meanwhile; createBooking showed why
+
+  const when = prettyDate(order.date) + ", " + formatRange(order.hour, order.hours) + ", Court " + order.court + ".";
+  const what = order.isOpen ? "Your open game is booked: " : "Your court is booked: ";
+  const title = paid ? "Payment successful" : "Slot reserved";
+  const msg = paid ? "<p>Demo payment of &#8369;" + order.total + " received.</p>"
+                   : "<p>Pay &#8369;" + order.total + " at the front desk on arrival.</p>";
+  showModal(title, '<div class="co-done">' + msg + '<p class="receipt">' + receipt + "</p>" +
+    "<p>" + esc(paymentLine(booking)) + "</p><p>" + what + when + "</p></div>",
+    [{ label: "View ticket", cls: "btn-primary", onClick: function () { showTicket(booking.id); } },
+     { label: "Done", cls: "btn-ghost" }], { noClose: true });
 }

@@ -181,10 +181,14 @@
           <h2 class="section-title">Programs and rates</h2>
           <p class="section-help">Sample rates for demo purposes.</p>
           <div class="rates">
-            <div class="rate"><span class="price">&#8369;400</span><h3>Court rental</h3><p>Per hour, up to four players.</p></div>
+            <div class="rate"><span class="price price-two">&#8369;300 / &#8369;400</span><h3>Court rental</h3><p>Per hour, up to four players. Off-peak &#8369;300 before 5 PM, peak &#8369;400 from 5 PM.</p></div>
             <div class="rate"><span class="price">&#8369;150</span><h3>Open play drop-in</h3><p>Join any open game with a free spot.</p></div>
             <div class="rate"><span class="price">&#8369;500</span><h3>Beginner clinic</h3><p>Grips, serves and the kitchen rule.</p></div>
             <div class="rate"><span class="price">&#8369;100</span><h3>Paddle rental</h3><p>Paddle and balls for your session.</p></div>
+          </div>
+          <div class="policy">
+            <h3>Booking policy</h3>
+            <p>Cancel free up to 24 hours before start. Within 24 hours, paid bookings are non-refundable. Pay-at-desk bookings can be cancelled anytime. Pay by card, GCash, Maya or at the front desk.</p>
           </div>
         </div>
       </div>
@@ -249,9 +253,12 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <!-- Scripts: helpers first, app.js last -->
+  <!-- QR code library (pinned version) used for the booking ticket. If it fails to load the ticket shows the code as text. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/helpers.js"></script>
   <script src="js/home.js"></script>
+  <script src="js/ticket.js"></script>
   <script src="js/booking.js"></script>
   <script src="js/games.js"></script>
   <script src="js/calendar.js"></script>

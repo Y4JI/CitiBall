@@ -34,26 +34,36 @@ function showView(name) {
 // Add some example bookings in the current week so the app looks good in a demo.
 function loadDemoData() {
   const monday = mondayOf(todayStr());
-  const me = getPlayer();
-  // [day offset from Monday, court, hour, owner, open?, other players]
+  // [day offset from Monday, court, start hour, hours, owner, open?, level, other players, payment method]
   const demo = [
-    [0, 1, 9,  "Maya",  true,  ["Leo"]],
-    [0, 2, 18, "Sam",   false, []],
-    [1, 1, 17, "Priya", true,  ["Maya", "Jon"]],
-    [2, 3, 19, "Leo",   true,  ["Sam", "Priya", "Jon"]],
-    [3, 2, 8,  "Jon",   false, []],
-    [3, 4, 18, "Maya",  true,  []],
-    [4, 1, 20, "Sam",   true,  ["Leo"]],
-    [5, 2, 10, "Priya", true,  ["Jon"]],
-    [5, 3, 11, "Leo",   false, []],
-    [6, 1, 15, "Jon",   true,  ["Maya", "Sam"]]
+    [0, 1, 9,  1, "Maya",  true,  "Beginner",     ["Leo"],               "gcash"],
+    [0, 2, 18, 2, "Sam",   false, "All levels",   [],                    "card"],
+    [1, 1, 17, 1, "Priya", true,  "Intermediate", ["Maya", "Jon"],       "maya"],
+    [2, 3, 19, 1, "Leo",   true,  "Advanced",     ["Sam", "Priya", "Jon"], "card"],
+    [3, 2, 8,  1, "Jon",   false, "All levels",   [],                    "desk"],
+    [3, 4, 18, 1, "Maya",  true,  "All levels",   [],                    "desk"],
+    [4, 1, 20, 1, "Sam",   true,  "Intermediate", ["Leo"],               "gcash"],
+    [5, 2, 10, 2, "Priya", true,  "Beginner",     ["Jon"],               "maya"],
+    [5, 3, 11, 1, "Leo",   false, "All levels",   [],                    "card"],
+    [6, 1, 15, 3, "Jon",   true,  "Advanced",     ["Maya", "Sam"],       "card"]
   ];
   const list = getBookings();
   let added = 0;
   demo.forEach(function (d) {
     const date = addDays(monday, d[0]);
-    if (findBooking(date, d[1], d[2])) return; // slot already used
-    list.push({ id: newId(), date: date, court: d[1], slot: d[2], owner: d[3], isOpenGame: d[4], players: [d[3]].concat(d[5]) });
+    // skip if any hour of this booking is already used
+    for (let i = 0; i < d[3]; i++) {
+      if (findBookingIn(list, date, d[1], d[2] + i)) return;
+    }
+    const booking = {
+      id: newId(), date: date, court: d[1], slot: d[2], hours: d[3],
+      owner: d[4], isOpenGame: d[5], players: [d[4]].concat(d[7]),
+      method: d[8], total: priceFor(d[2], d[3]), paid: d[8] !== "desk",
+      receipt: "CB-" + Math.random().toString(36).slice(2, 8).toUpperCase()
+    };
+    if (d[5]) booking.level = d[6];
+    if (d[8] === "card") booking.cardLast4 = "4242";
+    list.push(booking);
     added++;
   });
   saveBookings(list);
