@@ -3,50 +3,244 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CitiBall - Pickleball Scheduler</title>
+  <title>CitiBall - Pickleball courts and open play</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-  <!-- Header: logo + current player name -->
-  <header class="header">
-    <div class="logo"><span class="ball"></span> CitiBall</div>
-    <form id="player-form" class="player-form">
-      <label for="player-name">Your name:</label>
-      <input id="player-name" type="text" maxlength="20" placeholder="Enter your name">
-      <button type="submit" class="btn btn-pink">Save</button>
-    </form>
+  <!-- Top navigation: logo, page links, player name -->
+  <header class="site-nav">
+    <div class="nav-inner">
+      <button class="brand" data-view="home" aria-label="CitiBall home">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <circle cx="17" cy="17" r="15" fill="#DDF247" stroke="#0E1A2B" stroke-width="2"/>
+          <circle cx="12" cy="11" r="2" fill="#0E1A2B"/>
+          <circle cx="22" cy="11" r="2" fill="#0E1A2B"/>
+          <circle cx="17" cy="17" r="2" fill="#0E1A2B"/>
+          <circle cx="10" cy="20" r="2" fill="#0E1A2B"/>
+          <circle cx="24" cy="21" r="2" fill="#0E1A2B"/>
+          <circle cx="17" cy="25" r="2" fill="#0E1A2B"/>
+        </svg>
+        <span>CitiBall</span>
+      </button>
+
+      <button id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="nav-panel">Menu</button>
+
+      <div id="nav-panel" class="nav-panel">
+        <nav class="nav-links" aria-label="Main">
+          <button class="nav-link" data-view="home">Home</button>
+          <button class="nav-link" data-view="booking">Book a court</button>
+          <button class="nav-link" data-view="open">Open play</button>
+          <button class="nav-link" data-view="calendar">Schedule</button>
+          <button class="nav-link" data-view="roundrobin">Round robin</button>
+          <button class="nav-link" data-view="mine">My games</button>
+        </nav>
+        <form id="player-form" class="player-form">
+          <label for="player-name" class="sr-only">Your name</label>
+          <input id="player-name" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
+          <button type="submit" class="btn btn-secondary">Save</button>
+        </form>
+      </div>
+    </div>
   </header>
 
-  <!-- Top navigation tabs -->
-  <nav class="tabs" id="tabs">
-    <button class="tab active" data-view="booking">Book a Court</button>
-    <button class="tab" data-view="open">Open Games</button>
-    <button class="tab" data-view="calendar">Calendar</button>
-    <button class="tab" data-view="roundrobin">Round Robin</button>
-    <button class="tab" data-view="mine">My Games</button>
-  </nav>
+  <main>
+    <!-- ================= HOME ================= -->
+    <section id="view-home" class="view home">
 
-  <!-- One section per tab. app.js shows only the active one. -->
-  <main class="main">
-    <section id="view-booking" class="view"></section>
-    <section id="view-open" class="view hidden"></section>
-    <section id="view-calendar" class="view hidden"></section>
-    <section id="view-roundrobin" class="view hidden"></section>
-    <section id="view-mine" class="view hidden"></section>
+      <!-- Hero -->
+      <div class="hero">
+        <div class="container hero-inner">
+          <div class="hero-text">
+            <h1>Four courts. Open play every night.</h1>
+            <p>Reserve a court in a few clicks, or open your booking so players of any level can join your game.</p>
+            <div class="hero-buttons">
+              <button class="btn btn-primary" data-view="booking">Book a court</button>
+              <button class="btn btn-outline-light" data-view="open">Join open play</button>
+            </div>
+          </div>
+          <div class="hero-art">
+            <svg viewBox="0 0 560 340" role="img" aria-label="Top-down illustration of a pickleball court with a ball and two paddles">
+              <!-- out-of-bounds area and court (20 x 44 ft, drawn at 10px per foot) -->
+              <rect x="20" y="30" width="520" height="280" rx="10" fill="#237F4A"/>
+              <rect x="60" y="70" width="440" height="200" fill="#2E9E5B"/>
+              <!-- kitchen (non-volley zone), 7 ft each side of the net -->
+              <rect x="210" y="70" width="140" height="200" fill="#FFFFFF" fill-opacity="0.16"/>
+              <g stroke="#FFFFFF" stroke-width="3" fill="none">
+                <rect x="60" y="70" width="440" height="200"/>
+                <line x1="210" y1="70" x2="210" y2="270"/>
+                <line x1="350" y1="70" x2="350" y2="270"/>
+                <line x1="60" y1="170" x2="210" y2="170"/>
+                <line x1="350" y1="170" x2="500" y2="170"/>
+              </g>
+              <!-- net and posts -->
+              <line x1="280" y1="58" x2="280" y2="282" stroke="#0E1A2B" stroke-width="5"/>
+              <circle cx="280" cy="58" r="6" fill="#0E1A2B"/>
+              <circle cx="280" cy="282" r="6" fill="#0E1A2B"/>
+              <!-- ball with shadow -->
+              <ellipse cx="404" cy="226" rx="18" ry="6" fill="#0E1A2B" fill-opacity="0.25"/>
+              <g>
+                <circle cx="400" cy="208" r="20" fill="#DDF247" stroke="#0E1A2B" stroke-width="2.5"/>
+                <circle cx="393" cy="201" r="2.6" fill="#0E1A2B"/>
+                <circle cx="405" cy="199" r="2.6" fill="#0E1A2B"/>
+                <circle cx="400" cy="209" r="2.6" fill="#0E1A2B"/>
+                <circle cx="390" cy="214" r="2.6" fill="#0E1A2B"/>
+                <circle cx="410" cy="215" r="2.6" fill="#0E1A2B"/>
+                <circle cx="402" cy="219" r="2.6" fill="#0E1A2B"/>
+              </g>
+              <!-- paddle 1 -->
+              <g transform="translate(112 236) rotate(-35)">
+                <rect x="-6" y="30" width="12" height="38" rx="4" fill="#0E1A2B"/>
+                <rect x="-30" y="-46" width="60" height="80" rx="28" fill="#1747A6" stroke="#FFFFFF" stroke-width="3"/>
+                <circle cx="-10" cy="-20" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="10" cy="-20" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="0" cy="-4" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="-10" cy="12" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="10" cy="12" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+              </g>
+              <!-- paddle 2 -->
+              <g transform="translate(470 112) rotate(40)">
+                <rect x="-6" y="30" width="12" height="38" rx="4" fill="#FFFFFF"/>
+                <rect x="-30" y="-46" width="60" height="80" rx="28" fill="#0E1A2B" stroke="#FFFFFF" stroke-width="3"/>
+                <circle cx="-10" cy="-20" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="10" cy="-20" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="0" cy="-4" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="-10" cy="12" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+                <circle cx="10" cy="12" r="2.5" fill="#FFFFFF" fill-opacity="0.7"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick facts -->
+      <div class="facts">
+        <div class="container facts-grid">
+          <div class="fact"><strong>4</strong><span>courts</span></div>
+          <div class="fact"><strong>7:00&ndash;21:00</strong><span>open daily</span></div>
+          <div class="fact"><strong>Doubles</strong><span>open play</span></div>
+          <div class="fact"><strong>All levels</strong><span>beginner-friendly</span></div>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="section">
+        <div class="container">
+          <h2 class="section-title">How it works</h2>
+          <p class="section-help">Three steps from your couch to the kitchen line.</p>
+          <div class="steps">
+            <div class="step">
+              <svg viewBox="0 0 96 64" aria-hidden="true">
+                <rect x="4" y="4" width="88" height="56" rx="6" fill="#FFFFFF" stroke="#1747A6" stroke-width="2"/>
+                <rect x="4" y="4" width="88" height="14" rx="6" fill="#1747A6"/>
+                <g stroke="#D5DCE6" stroke-width="2">
+                  <line x1="33" y1="18" x2="33" y2="60"/><line x1="62" y1="18" x2="62" y2="60"/>
+                  <line x1="4" y1="32" x2="92" y2="32"/><line x1="4" y1="46" x2="92" y2="46"/>
+                </g>
+                <rect x="35" y="34" width="25" height="10" rx="3" fill="#DDF247" stroke="#0E1A2B" stroke-width="2"/>
+              </svg>
+              <h3>1. Pick a court and time</h3>
+              <p>See all four courts on one grid and tap a free slot that suits you.</p>
+            </div>
+            <div class="step">
+              <svg viewBox="0 0 96 64" aria-hidden="true">
+                <rect x="4" y="4" width="88" height="56" rx="4" fill="#2E9E5B"/>
+                <rect x="8" y="8" width="80" height="48" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                <line x1="48" y1="4" x2="48" y2="60" stroke="#0E1A2B" stroke-width="3"/>
+                <circle cx="30" cy="22" r="5" fill="#DDF247" stroke="#0E1A2B" stroke-width="2"/>
+                <circle cx="30" cy="42" r="5" fill="#DDF247" stroke="#0E1A2B" stroke-width="2"/>
+                <circle cx="66" cy="22" r="5" fill="#FFFFFF" stroke="#0E1A2B" stroke-width="2"/>
+                <circle cx="66" cy="42" r="5" fill="#FFFFFF" stroke="#0E1A2B" stroke-width="2"/>
+              </svg>
+              <h3>2. Play private or open it up</h3>
+              <p>Keep the court for your group, or open the game and let others fill the spots.</p>
+            </div>
+            <div class="step">
+              <svg viewBox="0 0 96 64" aria-hidden="true">
+                <g transform="translate(34 34) rotate(-30)">
+                  <rect x="-4" y="14" width="8" height="18" rx="3" fill="#0E1A2B"/>
+                  <rect x="-18" y="-26" width="36" height="44" rx="16" fill="#1747A6"/>
+                </g>
+                <circle cx="68" cy="26" r="13" fill="#DDF247" stroke="#0E1A2B" stroke-width="2"/>
+                <circle cx="63" cy="22" r="2" fill="#0E1A2B"/><circle cx="71" cy="21" r="2" fill="#0E1A2B"/>
+                <circle cx="67" cy="29" r="2" fill="#0E1A2B"/><circle cx="73" cy="30" r="2" fill="#0E1A2B"/>
+                <line x1="8" y1="58" x2="88" y2="58" stroke="#1747A6" stroke-width="3"/>
+              </svg>
+              <h3>3. Show up and play</h3>
+              <p>Walk in, say your name at the desk, and start rallying. Paddles can be rented.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Programs and rates -->
+      <div class="section section-mist">
+        <div class="container">
+          <h2 class="section-title">Programs and rates</h2>
+          <p class="section-help">Sample rates for demo purposes.</p>
+          <div class="rates">
+            <div class="rate"><span class="price">&#8369;400</span><h3>Court rental</h3><p>Per hour, up to four players.</p></div>
+            <div class="rate"><span class="price">&#8369;150</span><h3>Open play drop-in</h3><p>Join any open game with a free spot.</p></div>
+            <div class="rate"><span class="price">&#8369;500</span><h3>Beginner clinic</h3><p>Grips, serves and the kitchen rule.</p></div>
+            <div class="rate"><span class="price">&#8369;100</span><h3>Paddle rental</h3><p>Paddle and balls for your session.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming open games (filled in by home.js) -->
+      <div class="section">
+        <div class="container">
+          <h2 class="section-title">Open games coming up</h2>
+          <p class="section-help">Grab a spot in one of the next games.</p>
+          <div id="home-games"></div>
+        </div>
+      </div>
+
+      <!-- Closing call to action -->
+      <div class="cta">
+        <div class="container cta-inner">
+          <h2>Ready to play?</h2>
+          <button class="btn btn-primary" data-view="booking">Book a court</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= APP VIEWS ================= -->
+    <section id="view-booking" class="view app-view hidden"></section>
+    <section id="view-open" class="view app-view hidden"></section>
+    <section id="view-calendar" class="view app-view hidden"></section>
+    <section id="view-roundrobin" class="view app-view hidden"></section>
+    <section id="view-mine" class="view app-view hidden"></section>
   </main>
 
   <footer class="footer">
-    <p>CitiBall &mdash; school project</p>
-    <p>
-      <button id="btn-demo" class="link-btn">Load demo data</button> |
-      <button id="btn-reset" class="link-btn">Reset data</button>
-    </p>
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">CitiBall</div>
+        <p>123 Rizal Avenue, Quezon City</p>
+        <p>(02) 555 0123</p>
+      </div>
+      <div>
+        <p>Open daily, 7:00&ndash;21:00</p>
+        <p>hello@citiball.example</p>
+      </div>
+      <div>
+        <p>School project demo</p>
+        <p>
+          <button id="btn-demo" class="link-btn">Load demo data</button>
+          <span aria-hidden="true">|</span>
+          <button id="btn-reset" class="link-btn">Reset data</button>
+        </p>
+      </div>
+    </div>
   </footer>
 
   <!-- Small popup used for booking choice and game details -->
   <div id="modal" class="modal hidden">
-    <div class="modal-box">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <h3 id="modal-title"></h3>
       <div id="modal-body"></div>
       <div id="modal-buttons" class="modal-buttons"></div>
@@ -54,11 +248,12 @@
   </div>
 
   <!-- Toast messages appear here -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
 
   <!-- Scripts: helpers first, app.js last -->
   <script src="js/storage.js"></script>
   <script src="js/helpers.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/booking.js"></script>
   <script src="js/games.js"></script>
   <script src="js/calendar.js"></script>
