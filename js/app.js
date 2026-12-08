@@ -1,9 +1,10 @@
 // app.js - starts the app: tab switching, header name, demo/reset buttons.
 
-let currentView = "booking";
+let currentView = "home";
 
 // Which function draws which view
 const renderers = {
+  home: renderHome,
   booking: renderBooking,
   open: renderOpenGames,
   calendar: renderCalendar,
@@ -21,9 +22,13 @@ function showView(name) {
   document.querySelectorAll(".view").forEach(function (v) {
     v.classList.toggle("hidden", v.id !== "view-" + name);
   });
-  document.querySelectorAll(".tab").forEach(function (t) {
+  document.querySelectorAll(".nav-link").forEach(function (t) {
     t.classList.toggle("active", t.dataset.view === name);
   });
+  // close the phone menu and jump to the top of the new page
+  document.getElementById("nav-panel").classList.remove("open");
+  document.getElementById("nav-toggle").setAttribute("aria-expanded", "false");
+  window.scrollTo(0, 0);
   refreshAll();
 }
 
@@ -67,12 +72,22 @@ function init() {
     if (name === "") { toast("Please type a name.", "error"); return; }
     setPlayer(name);
     toast("Hi " + name + "!", "success");
+    document.getElementById("nav-panel").classList.remove("open");
     refreshAll();
   });
 
-  // Tabs
-  document.querySelectorAll(".tab").forEach(function (t) {
-    t.addEventListener("click", function () { showView(t.dataset.view); });
+  // Any element with data-view (nav links, logo, homepage buttons) switches the view.
+  // One listener on the document also covers buttons that are created later.
+  document.addEventListener("click", function (e) {
+    const target = e.target.closest("[data-view]");
+    if (target) showView(target.dataset.view);
+  });
+
+  // Hamburger button on small screens
+  const toggle = document.getElementById("nav-toggle");
+  toggle.addEventListener("click", function () {
+    const open = document.getElementById("nav-panel").classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
   });
 
   // Close the popup when clicking the dark background
@@ -91,7 +106,7 @@ function init() {
     }
   });
 
-  showView("booking");
+  showView("home");
 }
 
 init();

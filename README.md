@@ -4,6 +4,7 @@ A simple pickleball court scheduler built as a school project.
 
 ## Features
 
+- **Homepage** - club-style landing page with a court-diagram hero, quick facts, how it works, sample rates (PHP), a preview of upcoming open games, and footer with demo/reset buttons. The top nav (with a menu button on phones) switches between pages.
 - **Book a Court** - pick a date and click a free slot on a courts x time grid (4 courts, 7:00-21:00). Choose a private booking or an open game.
 - **Open Games** - see upcoming open games, join (max 4 players) or leave.
 - **Calendar** - weekly view (Mon-Sun) with colour-coded private/open games and your games highlighted. Click an entry for details.

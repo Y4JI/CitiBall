@@ -8,14 +8,15 @@ function renderCalendar() {
   const today = todayStr();
   const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-  let html = "<h2>Calendar</h2>";
+  let html = '<h2 class="view-title">Schedule</h2>';
+  html += '<p class="view-help">Every booking this week. Click a chip for details.</p>';
   html += '<div class="toolbar">' +
-    '<button class="btn" id="cal-prev">&laquo; Prev</button>' +
-    '<button class="btn btn-lime" id="cal-today">This week</button>' +
-    '<button class="btn" id="cal-next">Next &raquo;</button>' +
-    "<strong>Week of " + prettyDate(calendarMonday) + "</strong></div>";
+    '<button class="btn btn-ghost" id="cal-prev">&laquo; Prev</button>' +
+    '<button class="btn btn-ghost" id="cal-today">This week</button>' +
+    '<button class="btn btn-ghost" id="cal-next">Next &raquo;</button>' +
+    '<strong class="week-label">Week of ' + prettyDate(calendarMonday) + "</strong></div>";
   html += '<div class="legend"><span class="badge private">Private</span>' +
-    '<span class="badge open">Open game</span><span class="badge" style="outline:3px solid #EC4899">Your game</span></div>';
+    '<span class="badge open">Open game</span><span class="badge mine">Your game</span></div>';
 
   html += '<div class="table-wrap"><table class="cal"><tr><th>Time</th>';
   for (let i = 0; i < 7; i++) {
@@ -29,7 +30,7 @@ function renderCalendar() {
     html += '<tr><td class="time-label">' + h + ":00</td>";
     for (let i = 0; i < 7; i++) {
       const d = addDays(calendarMonday, i);
-      html += "<td>";
+      html += '<td class="' + (d === today ? "today" : "") + '">';
       all.filter(function (b) { return b.date === d && b.slot === h; })
         .sort(function (a, b) { return a.court - b.court; })
         .forEach(function (b) {

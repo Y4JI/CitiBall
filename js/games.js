@@ -10,7 +10,8 @@ function renderOpenGames() {
     return b.isOpenGame && !isFinished(b.date, b.slot);
   }).sort(byTime);
 
-  let html = "<h2>Open Games</h2>";
+  let html = '<h2 class="view-title">Open play</h2>';
+  html += '<p class="view-help">Games with free spots. Join one and show up ready to play doubles.</p>';
   if (games.length === 0) {
     html += '<div class="empty">No open games yet. Book a court and choose "Open game" to start one!</div>';
   }
@@ -22,16 +23,16 @@ function renderOpenGames() {
     if (g.owner === me) {
       button = '<span class="badge">Your game</span>';
     } else if (joined) {
-      button = '<button class="btn btn-grey" data-leave="' + g.id + '">Leave</button>';
+      button = '<button class="btn btn-ghost" data-leave="' + g.id + '">Leave</button>';
     } else if (full) {
       button = '<button class="btn" disabled>Full</button>';
     } else {
-      button = '<button class="btn btn-pink" data-join="' + g.id + '">Join</button>';
+      button = '<button class="btn btn-secondary" data-join="' + g.id + '">Join</button>';
     }
-    html += '<div class="card"><div class="game-row"><div class="game-info">' +
-      "<strong>" + prettyDate(g.date) + ", " + formatHour(g.slot) + "</strong><br>" +
-      "Court " + g.court + " &bull; Players " + g.players.length + "/" + MAX_PLAYERS +
-      "<br>" + g.players.map(esc).join(", ") + "</div><div>" + button + "</div></div></div>";
+    html += '<div class="game-card"><div class="game-info">' +
+      "<strong>" + prettyDate(g.date) + ", " + formatHour(g.slot) + "</strong>" +
+      '<span class="game-meta">Court ' + g.court + " &middot; " + g.players.map(esc).join(", ") + "</span>" +
+      playerDots(g.players.length) + "</div><div>" + button + "</div></div>";
   });
   view.innerHTML = html;
 
@@ -89,10 +90,11 @@ function cancelGame(id) {
 function renderMyGames() {
   const view = document.getElementById("view-mine");
   const me = getPlayer();
-  let html = "<h2>My Games</h2>";
+  let html = '<h2 class="view-title">My games</h2>';
+  html += '<p class="view-help">Your upcoming bookings and the games you have joined.</p>';
 
   if (!me) {
-    view.innerHTML = html + '<div class="empty">Enter your name at the top to see your games.</div>';
+    view.innerHTML = html + '<div class="empty">Enter your name in the menu bar to see your games.</div>';
     return;
   }
 
@@ -108,7 +110,7 @@ function renderMyGames() {
   upcoming.forEach(function (b) { html += myGameCard(b, me, false); });
 
   if (past.length > 0) {
-    html += "<h3>Past games</h3>";
+    html += '<h3 class="list-title">Past games</h3>';
     past.forEach(function (b) { html += myGameCard(b, me, true); });
   }
   view.innerHTML = html;
@@ -122,9 +124,9 @@ function myGameCard(b, me, isPast) {
   const role = b.owner === me ? "Owner" : "Joined";
   const type = b.isOpenGame ? '<span class="badge open">Open game</span>' : '<span class="badge private">Private</span>';
   const label = b.owner === me ? "Cancel booking" : "Leave game";
-  const button = isPast ? "" : '<button class="btn btn-orange" data-cancel="' + b.id + '">' + label + "</button>";
-  return '<div class="card' + (isPast ? " past" : "") + '"><div class="game-row"><div class="game-info">' +
-    "<strong>" + prettyDate(b.date) + ", " + formatHour(b.slot) + "</strong> " + type + "<br>" +
-    "Court " + b.court + " &bull; " + role + " &bull; Players: " + b.players.map(esc).join(", ") +
-    "</div><div>" + button + "</div></div></div>";
+  const button = isPast ? "" : '<button class="btn btn-ghost" data-cancel="' + b.id + '">' + label + "</button>";
+  return '<div class="game-card' + (isPast ? " past" : "") + '"><div class="game-info">' +
+    "<strong>" + prettyDate(b.date) + ", " + formatHour(b.slot) + "</strong> " + type +
+    '<span class="game-meta">Court ' + b.court + " &middot; " + role + " &middot; " + b.players.map(esc).join(", ") + "</span>" +
+    playerDots(b.players.length) + "</div><div>" + button + "</div></div>";
 }

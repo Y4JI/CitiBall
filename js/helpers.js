@@ -84,6 +84,16 @@ function esc(text) {
   return div.innerHTML;
 }
 
+// Four small dots: filled for taken spots, empty for free spots.
+function playerDots(count) {
+  let html = '<span class="dots" title="' + count + " of " + MAX_PLAYERS + ' players" aria-label="' +
+    count + " of " + MAX_PLAYERS + ' players">';
+  for (let i = 0; i < MAX_PLAYERS; i++) {
+    html += '<span class="dot' + (i < count ? " filled" : "") + '"></span>';
+  }
+  return html + '<span class="dots-text">' + count + "/" + MAX_PLAYERS + "</span></span>";
+}
+
 let toastTimer = null;
 function toast(message, type) {
   const el = document.getElementById("toast");
@@ -97,7 +107,9 @@ function toast(message, type) {
 function requirePlayer() {
   const name = getPlayer();
   if (!name) {
-    toast("Please enter your name at the top first.", "error");
+    toast("Please enter your name in the menu bar first.", "error");
+    document.getElementById("nav-panel").classList.add("open"); // visible on phones too
+    document.getElementById("nav-toggle").setAttribute("aria-expanded", "true");
     document.getElementById("player-name").focus();
     return null;
   }
@@ -110,7 +122,7 @@ function showModal(title, bodyHtml, buttons) {
   document.getElementById("modal-body").innerHTML = bodyHtml;
   const box = document.getElementById("modal-buttons");
   box.innerHTML = "";
-  (buttons || []).concat([{ label: "Close", cls: "btn-grey", onClick: null }]).forEach(function (b) {
+  (buttons || []).concat([{ label: "Close", cls: "btn-ghost", onClick: null }]).forEach(function (b) {
     const btn = document.createElement("button");
     btn.className = "btn " + (b.cls || "");
     btn.textContent = b.label;

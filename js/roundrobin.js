@@ -53,20 +53,22 @@ function renderRoundRobin() {
   const view = document.getElementById("view-roundrobin");
   const saved = loadData("roundrobin", { names: "", courts: 2, rounds: [] });
 
-  let html = "<h2>Round Robin</h2>";
-  html += '<div class="card rr-form">' +
+  let html = '<h2 class="view-title">Round robin</h2>';
+  html += '<p class="view-help">Enter your group and we will rotate partners and courts for doubles.</p>';
+  html += '<div class="panel rr-form">' +
     '<label for="rr-names"><strong>Player names</strong> (one per line or separated by commas, at least 4)</label>' +
     '<textarea id="rr-names">' + esc(saved.names) + "</textarea>" +
-    '<div class="toolbar" style="margin-top:10px"><label for="rr-courts">Courts:</label>' +
+    '<div class="toolbar rr-toolbar"><label for="rr-courts">Courts</label>' +
     '<input type="number" id="rr-courts" min="1" max="' + NUM_COURTS + '" value="' + saved.courts + '">' +
-    '<button class="btn btn-pink" id="rr-go">Generate schedule</button>' +
-    '<button class="btn btn-grey" id="rr-clear">Clear</button></div></div>';
+    '<button class="btn btn-primary" id="rr-go">Generate schedule</button>' +
+    '<button class="btn btn-ghost" id="rr-clear">Clear</button></div></div>';
 
   if (saved.rounds.length === 0) {
     html += '<div class="empty">No schedule yet. Enter at least 4 players and press Generate.</div>';
   }
+  html += '<div class="rounds">';
   saved.rounds.forEach(function (round) {
-    html += '<div class="card round"><h3>Round ' + round.number + "</h3>";
+    html += '<div class="round"><h3>Round ' + round.number + "</h3>";
     round.matches.forEach(function (m) {
       html += "<p>Court " + m.court + ": <strong>" + esc(m.team1[0]) + " &amp; " + esc(m.team1[1]) +
         "</strong> vs <strong>" + esc(m.team2[0]) + " &amp; " + esc(m.team2[1]) + "</strong></p>";
@@ -76,6 +78,7 @@ function renderRoundRobin() {
     }
     html += "</div>";
   });
+  html += "</div>";
   view.innerHTML = html;
 
   document.getElementById("rr-go").addEventListener("click", function () {

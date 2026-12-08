@@ -7,8 +7,9 @@ function renderBooking() {
   const today = todayStr();
   if (bookingDate < today) bookingDate = today;
 
-  let html = '<h2>Book a Court</h2>';
-  html += '<div class="toolbar"><label for="book-date">Date:</label>';
+  let html = '<h2 class="view-title">Book a court</h2>';
+  html += '<p class="view-help">Pick a date, then choose a free slot. Blue is a private booking, green is an open game.</p>';
+  html += '<div class="toolbar"><label for="book-date">Date</label>';
   html += '<input type="date" id="book-date" value="' + bookingDate + '" min="' + today + '"></div>';
   html += '<div class="table-wrap"><table class="grid"><tr><th>Time</th>';
   for (let c = 1; c <= NUM_COURTS; c++) html += "<th>Court " + c + "</th>";
@@ -20,13 +21,14 @@ function renderBooking() {
       const b = findBooking(bookingDate, c, h);
       if (b) {
         // Taken slot: greyed out with the owner's name
-        const extra = b.isOpenGame ? " open" : "";
-        const note = b.isOpenGame ? "<br>Open " + b.players.length + "/" + MAX_PLAYERS : "";
-        html += '<td><div class="slot taken' + extra + '">' + esc(b.owner) + note + "</div></td>";
+        const extra = b.isOpenGame ? " open" : " private";
+        const note = b.isOpenGame ? "<small>Open " + b.players.length + "/" + MAX_PLAYERS + "</small>" : "<small>Private</small>";
+        html += '<td><div class="slot taken' + extra + (isPastSlot(bookingDate, h) ? " past" : "") + '">' +
+          "<span>" + esc(b.owner) + "</span>" + note + "</div></td>";
       } else if (isPastSlot(bookingDate, h)) {
         html += '<td><div class="slot past">Past</div></td>';
       } else {
-        html += '<td><button class="slot" data-court="' + c + '" data-hour="' + h + '">Free</button></td>';
+        html += '<td><button class="slot" data-court="' + c + '" data-hour="' + h + '">Book</button></td>';
       }
     }
     html += "</tr>";
@@ -58,8 +60,8 @@ function askBooking(date, court, hour) {
   const text = "<p>" + prettyDate(date) + ", " + formatHour(hour) + ", Court " + court + "</p>" +
     "<p>Private booking, or an open game that other players can join?</p>";
   showModal("Book this slot", text, [
-    { label: "Private booking", cls: "btn-lime", onClick: function () { createBooking(date, court, hour, false); } },
-    { label: "Open game", cls: "btn-orange", onClick: function () { createBooking(date, court, hour, true); } }
+    { label: "Private booking", cls: "btn-secondary", onClick: function () { createBooking(date, court, hour, false); } },
+    { label: "Open game", cls: "btn-primary", onClick: function () { createBooking(date, court, hour, true); } }
   ]);
 }
 
