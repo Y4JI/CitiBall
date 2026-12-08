@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+secrets/
+*firebase*key*.json
+TestResults/

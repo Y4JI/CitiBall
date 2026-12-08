@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CitiBall.Api/CitiBall.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CitiBall.Tests/CitiBall.Tests.csproj" />
+  </Folder>
+</Solution>
