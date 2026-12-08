@@ -1,0 +1,160 @@
+/* CitiBall styles - bright and cheerful */
+
+:root {
+  --lime: #A3E635;
+  --lime-dark: #65a30d;
+  --yellow: #FDE047;
+  --pink: #EC4899;
+  --orange: #F97316;
+  --sky: #38BDF8;
+  --sky-light: #E0F2FE;
+  --ink: #1f2937;
+  --grey: #d1d5db;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--sky-light);
+  line-height: 1.4;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- Header ---------- */
+.header {
+  background: var(--lime);
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 4px solid var(--yellow);
+}
+.logo { font-size: 2rem; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+/* A simple CSS pickleball: yellow circle with dots */
+.ball {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  background-image: radial-gradient(var(--ink) 3px, transparent 4px);
+  background-size: 11px 11px;
+}
+.player-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.player-form input { padding: 6px 10px; border-radius: 10px; border: 2px solid var(--ink); font-size: 1rem; }
+
+/* ---------- Tabs ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; background: white; }
+.tab {
+  flex: 1 1 auto;
+  padding: 10px 14px;
+  border: none; border-radius: 999px;
+  background: var(--sky-light);
+  font-size: 1rem; font-weight: 600; cursor: pointer;
+}
+.tab:hover { background: var(--yellow); }
+.tab.active { background: var(--pink); color: white; }
+
+/* ---------- Layout ---------- */
+.main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+h2 { margin-top: 0; }
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+.card.past { opacity: 0.5; }
+
+.empty { text-align: center; padding: 24px; color: #6b7280; background: white; border-radius: 16px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  border: none; border-radius: 999px;
+  padding: 8px 16px; font-size: 0.95rem; font-weight: 700;
+  cursor: pointer; background: var(--sky); color: var(--ink);
+}
+.btn:hover { filter: brightness(0.93); }
+.btn-pink { background: var(--pink); color: white; }
+.btn-orange { background: var(--orange); color: white; }
+.btn-lime { background: var(--lime); }
+.btn-grey { background: var(--grey); }
+.btn:disabled { background: var(--grey); color: #6b7280; cursor: not-allowed; }
+.link-btn { background: none; border: none; color: var(--ink); text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar input[type="date"], .toolbar input[type="number"] { padding: 6px 10px; border-radius: 10px; border: 2px solid var(--sky); font-size: 1rem; }
+
+/* ---------- Booking grid ---------- */
+.table-wrap { overflow-x: auto; }
+table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 480px; }
+table.grid th { background: var(--lime); border-radius: 10px; padding: 6px; font-size: 0.9rem; }
+table.grid td { text-align: center; vertical-align: middle; }
+.time-label { font-weight: 700; white-space: nowrap; font-size: 0.85rem; }
+.slot {
+  width: 100%; min-height: 44px; border-radius: 10px; border: 2px solid var(--lime-dark);
+  background: #ecfccb; font-weight: 700; cursor: pointer; font-size: 0.85rem;
+}
+.slot:hover { background: var(--lime); }
+.slot.taken { background: var(--grey); border-color: var(--grey); color: #4b5563; cursor: default; }
+.slot.taken.open { background: #fed7aa; border-color: var(--orange); }
+.slot.past { background: #f3f4f6; border-color: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+
+/* ---------- Games list ---------- */
+.game-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.game-info strong { font-size: 1.05rem; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: var(--yellow); }
+.badge.private { background: var(--sky); }
+.badge.open { background: var(--orange); color: white; }
+
+/* ---------- Calendar ---------- */
+table.cal { border-collapse: collapse; width: 100%; min-width: 700px; background: white; }
+table.cal th, table.cal td { border: 1px solid #e5e7eb; padding: 3px; font-size: 0.8rem; vertical-align: top; height: 38px; }
+table.cal th { background: var(--lime); }
+table.cal th.today { background: var(--yellow); }
+.cal-entry {
+  display: block; width: 100%; margin-bottom: 2px; padding: 2px 4px; border: none; border-radius: 6px;
+  font-size: 0.75rem; text-align: left; cursor: pointer; color: white;
+}
+.cal-entry.private { background: var(--sky); color: var(--ink); }
+.cal-entry.open { background: var(--orange); }
+.cal-entry.mine { outline: 3px solid var(--pink); font-weight: 800; }
+.legend { font-size: 0.85rem; margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- Round robin ---------- */
+.rr-form textarea { width: 100%; min-height: 110px; padding: 10px; border-radius: 10px; border: 2px solid var(--sky); font-size: 1rem; font-family: inherit; }
+.round h3 { margin: 0 0 6px; color: var(--pink); }
+.round p { margin: 4px 0; }
+.sitout { color: #6b7280; font-style: italic; }
+
+/* ---------- Footer ---------- */
+.footer { text-align: center; padding: 16px; color: #4b5563; font-size: 0.9rem; }
+.footer p { margin: 4px 0; }
+
+/* ---------- Modal ---------- */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.modal-box { background: white; border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; border-top: 8px solid var(--lime); }
+.modal-box h3 { margin-top: 0; }
+.modal-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: white; padding: 10px 20px; border-radius: 999px;
+  z-index: 20; max-width: 90%; text-align: center;
+}
+.toast.error { background: #dc2626; }
+.toast.success { background: var(--lime-dark); }
+
+/* ---------- Phone tweaks ---------- */
+@media (max-width: 600px) {
+  .logo { font-size: 1.6rem; }
+  .tab { padding: 8px 10px; font-size: 0.9rem; }
+  .main { padding: 10px; }
+}
